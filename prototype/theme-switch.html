@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>光影UI · 日月开关原型</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1b2b46;
+      --muted: #5d6f8b;
+      --line: rgba(104, 136, 184, .22);
+      --card-bg: rgba(255, 255, 255, .34);
+      --card-border: rgba(255, 255, 255, .72);
+      --card-sheen: rgba(255, 255, 255, .50);
+      --card-top: rgba(255, 255, 255, .32);
+      --card-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 1),
+        inset 0 22px 26px -26px rgba(255, 255, 255, .9),
+        0 0 0 1px rgba(120, 150, 200, .10),
+        0 24px 52px -24px rgba(20, 40, 80, .38);
+      --accent: #507fd8;
+      --focus: #2f62c4;
+      --sun-dot: #efbc55;
+      --moon-dot: #82b7fb;
+      --sw-total: 320ms;
+      --sw-rise: 860ms;
+    }
+
+    html[data-mode="off"] {
+      color-scheme: dark;
+      --ink: #eef3ff;
+      --muted: #98acca;
+      --line: rgba(162, 190, 241, .15);
+      --card-bg: rgba(16, 23, 38, .46);
+      --card-border: rgba(180, 204, 252, .14);
+      --card-sheen: rgba(190, 214, 255, .11);
+      --card-top: rgba(190, 214, 255, .05);
+      --card-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, .13),
+        inset 0 0 0 1px rgba(255, 255, 255, .06),
+        0 26px 56px -24px rgba(0, 0, 0, .80);
+      --accent: #8eaef2;
+      --focus: #b4d1ff;
+      --sun-dot: #ffeac0;
+      --moon-dot: #8cbcff;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    html { background: #05070e; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      color: var(--ink);
+      font-family: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    button { font: inherit; }
+
+    /* ===== 背景：沿用光影UI 的亮色柔光与深色星点，全部静态 ===== */
+    .bg {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .bg__day,
+    .bg__night {
+      position: absolute;
+      inset: 0;
+      transition: opacity var(--sw-total, 320ms) cubic-bezier(.4, 0, .2, 1);
+      will-change: opacity;
+    }
+
+    .bg__day {
+      background-color: #dfe7f3;
+      background-image:
+        radial-gradient(120% 90% at 12% -12%, rgba(255, 255, 255, .98) 0%, rgba(255, 255, 255, 0) 54%),
+        radial-gradient(80% 70% at 92% 8%, rgba(178, 204, 240, .85) 0%, rgba(178, 204, 240, 0) 60%),
+        radial-gradient(120% 100% at 88% 118%, rgba(150, 176, 220, .90) 0%, rgba(150, 176, 220, 0) 62%),
+        radial-gradient(46% 42% at 66% 60%, rgba(186, 168, 236, .55) 0%, rgba(186, 168, 236, 0) 72%),
+        radial-gradient(42% 38% at 26% 80%, rgba(158, 214, 198, .50) 0%, rgba(158, 214, 198, 0) 74%);
+    }
+
+    .bg__day::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(36% 32% at 22% 24%, rgba(255, 255, 255, .50), rgba(255, 255, 255, 0) 70%),
+        radial-gradient(32% 28% at 76% 58%, rgba(170, 205, 255, .32), rgba(170, 205, 255, 0) 70%),
+        radial-gradient(30% 28% at 48% 90%, rgba(150, 225, 215, .25), rgba(150, 225, 215, 0) 70%);
+    }
+
+    .bg__night {
+      opacity: 0;
+      background-color: #05070e;
+      background-image:
+        radial-gradient(120% 76% at 46% -14%, rgba(66, 88, 158, .50) 0%, rgba(5, 7, 14, 0) 62%),
+        radial-gradient(78% 58% at 90% 114%, rgba(26, 86, 104, .46) 0%, rgba(5, 7, 14, 0) 62%),
+        radial-gradient(56% 46% at 6% 96%, rgba(74, 54, 118, .38) 0%, rgba(5, 7, 14, 0) 66%),
+        radial-gradient(1.7px 1.7px at 24px 34px, rgba(255, 255, 255, .98), transparent 60%),
+        radial-gradient(1.3px 1.3px at 52px 132px, rgba(210, 226, 255, .82), transparent 60%),
+        radial-gradient(2px 2px at 128px 118px, rgba(240, 246, 255, .95), transparent 60%),
+        linear-gradient(180deg, #05070e 0%, #0a1124 52%, #04060c 100%);
+      background-size:
+        100% 100%, 100% 100%, 100% 100%,
+        170px 150px, 230px 200px, 300px 260px,
+        100% 100%;
+      background-repeat:
+        no-repeat, no-repeat, no-repeat,
+        repeat, repeat, repeat,
+        no-repeat;
+    }
+
+    .bg__night::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(34% 30% at 26% 28%, rgba(96, 140, 255, .16), rgba(96, 140, 255, 0) 70%),
+        radial-gradient(30% 26% at 74% 64%, rgba(56, 190, 214, .12), rgba(56, 190, 214, 0) 70%),
+        radial-gradient(28% 26% at 54% 88%, rgba(150, 110, 235, .10), rgba(150, 110, 235, 0) 70%);
+    }
+
+    html[data-mode="off"] .bg__day { opacity: 0; }
+    html[data-mode="off"] .bg__night { opacity: 1; }
+
+    /* ===== 顶栏 ===== */
+    .topbar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      width: 100%;
+      padding: 24px clamp(18px, 4vw, 52px);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: .02em;
+      white-space: nowrap;
+    }
+
+    .brand__dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(80, 127, 216, .16);
+    }
+
+    html[data-mode="off"] .brand__dot { box-shadow: 0 0 0 4px rgba(142, 174, 242, .16); }
+
+    .brand__sep { color: var(--muted); font-weight: 400; }
+    .brand__sub { color: var(--muted); font-weight: 500; }
+
+    .badge {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--card-bg);
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    /* ===== 主舞台 ===== */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 18px 32px;
+    }
+
+    .intro {
+      max-width: 620px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: .24em;
+    }
+
+    .intro h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 3.4vw, 40px);
+      font-weight: 650;
+      line-height: 1.15;
+      letter-spacing: -.03em;
+    }
+
+    .lede {
+      max-width: 530px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .preview-card {
+      width: min(620px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px clamp(18px, 4vw, 28px) 22px;
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      background-color: var(--card-bg);
+      background-image:
+        linear-gradient(116deg, var(--card-sheen) 0%, transparent 22%, transparent 72%, rgba(255, 255, 255, .08) 100%),
+        linear-gradient(180deg, var(--card-top) 0%, transparent 20%);
+      box-shadow: var(--card-shadow);
+    }
+
+    .hero-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 4px 0 0;
+    }
+
+    .state-line {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .state-line strong { font-weight: 600; letter-spacing: .01em; }
+
+    .state-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sun-dot);
+      box-shadow: 0 0 0 4px rgba(239, 188, 85, .15), 0 0 10px rgba(239, 188, 85, .5);
+    }
+
+    html[data-mode="off"] .state-dot {
+      background: var(--moon-dot);
+      box-shadow: 0 0 0 4px rgba(140, 188, 255, .16), 0 0 10px rgba(140, 188, 255, .5);
+    }
+
+    .state-divider {
+      width: 1px;
+      height: 11px;
+      margin: 0 2px;
+      background: var(--line);
+    }
+
+    .state-sub {
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .size-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      width: 100%;
+      margin-top: 18px;
+      padding: 15px 4px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .size-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      text-align: left;
+    }
+
+    .size-copy strong { font-size: 12px; font-weight: 600; color: var(--ink); }
+    .size-copy span { font-size: 11px; line-height: 1.5; color: var(--muted); }
+
+    .hint {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: .03em;
+      text-align: center;
+    }
+
+    /* =========================================================================
+       开关本体：30em × 15em 的轻玻璃胶囊；字号一档决定实际尺寸。
+       只保留三类动画：轨道玻璃层（transform / opacity）下的玻璃球体、
+       云层、星层。无 SVG 滤镜、无高斯模糊、无全屏动画。
+       ========================================================================= */
+    .dn-switch {
+      position: relative;
+      appearance: none;
+      -webkit-appearance: none;
+      display: block;
+      flex: 0 0 auto;
+      width: 30em;
+      height: 15em;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 999em;
+      background: none;
+      color: inherit;
+      line-height: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .dn-switch--hero { font-size: min(10px, calc((100vw - 76px) / 30)); }
+    .dn-switch--mini { font-size: 1.2px; }
+
+    .dn-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 7px; }
+
+    .dn-track {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 999em;
+      background: #c7def3;
+      box-shadow:
+        0 .18em .55em rgba(86, 120, 165, .16),
+        0 .04em .12em rgba(86, 120, 165, .08);
+      transition: transform .18s cubic-bezier(.22, .61, .36, 1);
+    }
+
+    html[data-mode="off"] .dn-track {
+      background: #122854;
+      box-shadow:
+        0 .26em .66em rgba(0, 4, 14, .42),
+        0 0 1.1em rgba(72, 116, 235, .10);
+    }
+
+    .dn-switch:hover .dn-track { transform: translate3d(0, -.12em, 0); }
+    .dn-switch:active .dn-track { transform: translate3d(0, .08em, 0) scale(.985); }
+
+    .dn-scene {
+      position: absolute;
+      inset: 0;
+      display: block;
+      overflow: hidden;
+      border-radius: inherit;
+      contain: paint;
+      background: #d5e6f5;
+    }
+
+    html[data-mode="off"] .dn-scene {
+      background: #122854;
+    }
+
+    /* 昼夜天空底 */
+    .dn-sky {
+      position: absolute;
+      inset: 0;
+      display: block;
+      border-radius: inherit;
+      transition: opacity var(--sw-total, 320ms) cubic-bezier(.4, 0, .2, 1);
+      will-change: opacity;
+    }
+
+    .dn-sky--day {
+      opacity: 1;
+      background:
+        radial-gradient(14em 11em at 82% 66%, rgba(255, 247, 233, .68) 0%, rgba(255, 247, 233, 0) 70%),
+        linear-gradient(150deg, #b2d0ec 0%, #c9e1f6 48%, #e8f4fd 100%);
+    }
+
+    .dn-sky--night {
+      opacity: 0;
+      background:
+        radial-gradient(12em 9em at 18% 54%, rgba(82, 132, 255, .42) 0%, rgba(82, 132, 255, 0) 70%),
+        radial-gradient(14em 8em at 86% 24%, rgba(64, 112, 190, .22) 0%, rgba(64, 112, 190, 0) 74%),
+        linear-gradient(145deg, #091631 0%, #122955 54%, #1c3d70 100%);
+    }
+
+    html[data-mode="off"] .dn-sky--day { opacity: 0; }
+    html[data-mode="off"] .dn-sky--night { opacity: 1; }
+
+    /* 白天云朵：两团，纯 CSS 圆润体块，不用滤镜 */
+    .dn-clouds {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      will-change: transform, opacity;
+    }
+
+    .dn-cloud {
+      position: absolute;
+      display: block;
+      border-radius: 999em;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .96) 0%, rgba(245, 250, 255, .72) 52%, rgba(224, 240, 255, .22) 100%);
+      box-shadow: 0 .12em .26em rgba(52, 95, 155, .15);
+    }
+
+    .dn-cloud::before,
+    .dn-cloud::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      background: inherit;
+    }
+
+    .dn-cloud--a { left: 6.4em; top: 7.7em; width: 10.6em; height: 2.3em; opacity: .90; }
+    .dn-cloud--a::before { left: 1.1em; bottom: -.25em; width: 5.8em; height: 4.1em; }
+    .dn-cloud--a::after { right: 1.3em; bottom: -.15em; width: 4.2em; height: 3.1em; }
+
+    .dn-cloud--b { left: 10.9em; top: 4.1em; width: 6.7em; height: 1.7em; opacity: .58; }
+    .dn-cloud--b::before { left: .6em; bottom: -.2em; width: 3.7em; height: 2.8em; }
+    .dn-cloud--b::after { right: .8em; bottom: -.1em; width: 2.6em; height: 2.1em; }
+
+    html[data-mode="off"] .dn-clouds { opacity: 0; transform: translate3d(4em, 0, 0); }
+
+    /* 夜晚星空：五颗低亮度星点 */
+    .dn-stars {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(0, .45em, 0) scale(.92);
+      transform-origin: 50% 50%;
+      will-change: transform, opacity;
+    }
+
+    .dn-stars i {
+      position: absolute;
+      display: block;
+      width: .30em;
+      height: .30em;
+      border-radius: 50%;
+      background: #f4f9ff;
+      box-shadow: 0 0 .38em rgba(160, 205, 255, .70);
+    }
+
+    .dn-stars i:nth-child(1) { left: 5.0em; top: 3.9em; }
+    .dn-stars i:nth-child(2) { left: 7.4em; top: 6.2em; width: .22em; height: .22em; opacity: .70; }
+    .dn-stars i:nth-child(3) { left: 10.2em; top: 2.9em; width: .38em; height: .38em; }
+    .dn-stars i:nth-child(4) { left: 12.6em; top: 6.5em; width: .24em; height: .24em; opacity: .75; }
+    .dn-stars i:nth-child(5) { left: 14.8em; top: 4.3em; width: .20em; height: .20em; opacity: .62; }
+
+    html[data-mode="off"] .dn-stars { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+
+    /* 太阳 / 蓝月：外层管水平轨迹与显隐，内层管垂直起落，各自一条连续缓动曲线 */
+    .dn-orbit {
+      position: absolute;
+      top: 2.6em;
+      z-index: 4;
+      display: block;
+      width: 9.8em;
+      height: 9.8em;
+      pointer-events: none;
+      transform-origin: 50% 50%;
+      will-change: transform, opacity;
+    }
+
+    .dn-orbit--sun {
+      left: 17.8em;
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .dn-orbit--moon {
+      left: 17.8em;
+      opacity: 0;
+      transform: translate3d(-1.4em, 0, 0);
+    }
+
+    .dn-orb {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 9.8em;
+      height: 9.8em;
+      border-radius: 50%;
+      pointer-events: none;
+      transform-origin: 50% 50%;
+      will-change: transform;
+    }
+
+    .dn-orb--sun {
+      background: radial-gradient(circle at 35% 28%, #ffffff 0%, #ffffff 48%, #fffbf3 76%, #fff2dd 100%);
+      box-shadow:
+        inset -.22em -.28em .42em rgba(214, 166, 96, .22),
+        inset .18em .22em .24em rgba(255, 255, 255, .96),
+        0 .28em .44em rgba(72, 102, 148, .20),
+        0 0 1.1em rgba(255, 238, 204, .55);
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .dn-orb--sun::before {
+      content: "";
+      position: absolute;
+      left: 22%;
+      top: 18%;
+      width: 34%;
+      height: 23%;
+      border-radius: 50%;
+      background: #ffffff;
+      opacity: .76;
+      transform: rotate(-28deg);
+    }
+
+    .dn-orb--moon {
+      overflow: hidden;
+      background: radial-gradient(circle at 32% 26%, #eefbff 0%, #b9e1ff 24%, #7db1f5 52%, #486bc5 78%, #2a4390 100%);
+      box-shadow:
+        inset .12em .12em .20em rgba(255, 255, 255, .38),
+        inset -.24em -.30em .46em rgba(6, 18, 54, .50),
+        0 .42em .68em rgba(2, 8, 24, .55),
+        0 0 1.45em rgba(82, 132, 245, .50);
+      transform: translate3d(0, 12.4em, 0) scale(.86);
+    }
+
+    .dn-orb--moon::before {
+      content: "";
+      position: absolute;
+      left: 23%;
+      top: -13%;
+      width: 94%;
+      height: 94%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 46% 52%, rgba(6, 17, 50, .96) 0%, rgba(9, 24, 64, .90) 56%, rgba(13, 32, 82, .40) 86%, rgba(16, 39, 96, 0) 100%);
+    }
+
+    .dn-orb--moon::after {
+      content: "";
+      position: absolute;
+      left: 17%;
+      top: 24%;
+      width: 23%;
+      height: 12%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .38);
+      transform: rotate(-28deg);
+    }
+
+    html[data-mode="off"] .dn-orbit--sun {
+      opacity: 0;
+      transform: translate3d(-1.4em, 0, 0);
+    }
+
+    html[data-mode="off"] .dn-orbit--moon {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    html[data-mode="off"] .dn-orb--sun {
+      transform: translate3d(0, 13.6em, 0) scale(.86);
+    }
+
+    html[data-mode="off"] .dn-orb--moon {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    /* 玻璃边缘：内高光、底部内影、斜掠反光（静态叠层，不参与动画） */
+    .dn-edge {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: block;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(155deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 36%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, .06) 100%);
+      box-shadow:
+        inset 0 .10em .07em rgba(255, 255, 255, .60),
+        inset 0 -.10em .16em rgba(72, 108, 154, .12),
+        inset 0 0 0 .05em rgba(255, 255, 255, .30);
+    }
+
+    html[data-mode="off"] .dn-edge {
+      box-shadow:
+        inset 0 .10em .06em rgba(205, 229, 255, .34),
+        inset 0 -.12em .20em rgba(0, 8, 22, .34),
+        inset 0 0 0 .05em rgba(190, 218, 255, .10);
+    }
+
+    /* ===== 只在点击后的过渡期启用的合成层动画 ===== */
+    /* 两段节奏：第一段=旧天体落下，时长跟 --sw-total（默认 320ms，与面板波纹同速）；
+       第一段跑完后，第二段=新天体升起，时长 --sw-rise（默认 860ms）。 ?ms= / ?rise= 可改。 */
+    /* 候选改动（仅原型，尚未接入正式插件）：月亮和太阳共用同一条左→右轨迹，都从右侧落下、也从左下升起回到右侧 */
+    /* 星夜 → 白昼：0–D 月落（在西侧）；D–D+R 太阳东升 */
+    .anim-to-day .dn-orbit--moon {
+      animation: dnFadeOut calc(var(--sw-total, 320ms) * .86) ease-in both, dnSetXOut var(--sw-total, 320ms) cubic-bezier(.4, 0, .72, .55) both;
+    }
+    .anim-to-day .dn-orb--moon {
+      animation: dnMoonYOut var(--sw-total, 320ms) cubic-bezier(.4, 0, .72, .55) both;
+    }
+    .anim-to-day .dn-clouds {
+      animation: dnCloudsIn calc(var(--sw-total, 320ms) * .86) cubic-bezier(.2, .68, .25, 1) calc(var(--sw-total, 320ms) * .14) both;
+    }
+    .anim-to-day .dn-stars { animation: dnStarsOut calc(var(--sw-total, 320ms) * .80) ease both; }
+    .anim-to-day .dn-orbit--sun {
+      animation: dnFadeIn calc(var(--sw-rise, 860ms) * .14) ease-out var(--sw-total, 320ms) both, dnRiseXIn var(--sw-rise, 860ms) cubic-bezier(.25, .6, .28, 1) var(--sw-total, 320ms) both;
+    }
+    .anim-to-day .dn-orb--sun {
+      animation: dnSunYIn var(--sw-rise, 860ms) cubic-bezier(.16, .74, .24, 1) var(--sw-total, 320ms) both;
+    }
+
+    /* 白昼 → 星夜：0–D 日落（在西侧）；D–D+R 蓝月也从左下东升到右侧 */
+    .anim-to-night .dn-orbit--sun {
+      animation: dnSunFadeOut var(--sw-total, 320ms) linear both, dnSetXOut var(--sw-total, 320ms) cubic-bezier(.45, 0, .65, 1) both;
+    }
+    .anim-to-night .dn-orb--sun {
+      animation: dnSunYOut var(--sw-total, 320ms) cubic-bezier(.45, .05, .75, .55) both;
+    }
+    .anim-to-night .dn-clouds {
+      animation: dnCloudsOut calc(var(--sw-total, 320ms) * .66) cubic-bezier(.4, 0, .3, 1) both;
+    }
+    .anim-to-night .dn-stars { animation: dnStarsIn calc(var(--sw-total, 320ms) * .46) ease calc(var(--sw-total, 320ms) * .54) both; }
+    .anim-to-night .dn-orbit--moon {
+      animation: dnFadeIn calc(var(--sw-rise, 860ms) * .16) ease-out var(--sw-total, 320ms) both, dnRiseXIn var(--sw-rise, 860ms) cubic-bezier(.22, .65, .25, 1) var(--sw-total, 320ms) both;
+    }
+    .anim-to-night .dn-orb--moon {
+      animation: dnMoonYIn var(--sw-rise, 860ms) cubic-bezier(.16, .74, .24, 1) var(--sw-total, 320ms) both;
+    }
+
+    /* 位移与显隐拆开：每条缓动只作用在一根连续曲线上，不在中间关键帧重新起速 */
+    @keyframes dnFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes dnFadeOut { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes dnSunFadeOut { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+
+    @keyframes dnRiseXIn { from { transform: translate3d(-15.4em, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+    @keyframes dnSunYIn { from { transform: translate3d(0, 13.6em, 0) scale(.86); } to { transform: translate3d(0, 0, 0) scale(1); } }
+    @keyframes dnSetXOut { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-1.4em, 0, 0); } }
+    @keyframes dnSunYOut { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(0, 13.6em, 0) scale(.86); } }
+
+    @keyframes dnMoonYIn { from { transform: translate3d(0, 12.4em, 0) scale(.86); } to { transform: translate3d(0, 0, 0) scale(1); } }
+    @keyframes dnMoonYOut { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(0, 12.4em, 0) scale(.86); } }
+
+    @keyframes dnCloudsIn {
+      0% { opacity: 0; transform: translate3d(-4em, 0, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes dnCloudsOut {
+      0% { opacity: 1; transform: translate3d(0, 0, 0); }
+      100% { opacity: 0; transform: translate3d(4em, 0, 0); }
+    }
+
+    @keyframes dnStarsIn {
+      0% { opacity: 0; transform: translate3d(0, .45em, 0) scale(.92); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+
+    @keyframes dnStarsOut {
+      0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      100% { opacity: 0; transform: translate3d(0, .45em, 0) scale(.92); }
+    }
+
+    @media (max-width: 560px) {
+      .topbar { padding: 18px 16px; }
+      .brand__sep,
+      .brand__sub { display: none; }
+      .stage { justify-content: flex-start; padding: 10px 14px 26px; }
+      .intro { margin-bottom: 16px; }
+      .intro h1 { font-size: 30px; }
+      .preview-card { padding: 22px 16px 18px; border-radius: 22px; }
+      .state-divider { display: none; }
+      .state-sub { flex-basis: 100%; }
+      .size-row { padding: 14px 2px 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition-duration: .001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="bg__day"></div>
+    <div class="bg__night"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand__dot" aria-hidden="true"></span>
+      <span>光影UI · dsh-guangying-ui</span>
+      <span class="brand__sep">/</span>
+      <span class="brand__sub">主题开关</span>
+    </div>
+    <div class="badge">光影UI · 日月同轨</div>
+  </header>
+
+  <main class="stage">
+    <section class="intro">
+      <p class="eyebrow">DSH · GUANGYING UI · THEME SWITCH</p>
+      <h1>日月与星夜</h1>
+      <p class="lede">太阳和月亮走同一条轨迹：都从左下东侧升起、行至右端，在西侧落下。先让旧天体落尽，另一个再开始升起。</p>
+    </section>
+
+    <section class="preview-card" aria-label="主题开关预览">
+      <div class="hero-wrap">
+        <button class="dn-switch dn-switch--hero" type="button" role="switch" aria-checked="true" aria-label="白昼与星夜主题开关">
+          <span class="dn-track">
+            <span class="dn-scene">
+              <span class="dn-sky dn-sky--day"></span>
+              <span class="dn-sky dn-sky--night"></span>
+              <span class="dn-clouds"><i class="dn-cloud dn-cloud--a"></i><i class="dn-cloud dn-cloud--b"></i></span>
+              <span class="dn-stars"><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="dn-orbit dn-orbit--sun"><span class="dn-orb dn-orb--sun"></span></span>
+              <span class="dn-orbit dn-orbit--moon"><span class="dn-orb dn-orb--moon"></span></span>
+            </span>
+            <span class="dn-edge"></span>
+          </span>
+        </button>
+      </div>
+
+      <div class="state-line" role="status" aria-live="polite">
+        <span class="state-dot" aria-hidden="true"></span>
+        <strong id="stateTitle">已打开 · 白昼</strong>
+        <span class="state-divider" aria-hidden="true"></span>
+        <span class="state-sub" id="stateSub">白太阳行至西侧，云朵在暖光里舒展</span>
+      </div>
+
+      <div class="size-row">
+        <div class="size-copy">
+          <strong>实际尺寸</strong>
+          <span>侧栏 / 顶栏 · 约 36 × 18（与鱼 logo 同高）</span>
+        </div>
+        <button class="dn-switch dn-switch--mini" type="button" role="switch" aria-checked="true" aria-label="小尺寸白昼与星夜主题开关">
+          <span class="dn-track">
+            <span class="dn-scene">
+              <span class="dn-sky dn-sky--day"></span>
+              <span class="dn-sky dn-sky--night"></span>
+              <span class="dn-clouds"><i class="dn-cloud dn-cloud--a"></i><i class="dn-cloud dn-cloud--b"></i></span>
+              <span class="dn-stars"><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="dn-orbit dn-orbit--sun"><span class="dn-orb dn-orb--sun"></span></span>
+              <span class="dn-orbit dn-orbit--moon"><span class="dn-orb dn-orb--moon"></span></span>
+            </span>
+            <span class="dn-edge"></span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <p class="hint">左东右西 · 点击任意开关切换 · 聚焦后按空格</p>
+  </main>
+
+  <script>
+    (() => {
+      const html = document.documentElement;
+      const params = new URLSearchParams(location.search);
+      const title = document.getElementById('stateTitle');
+      const sub = document.getElementById('stateSub');
+      const totalMs = Number(params.get('ms')) > 0 ? Number(params.get('ms')) : 320;
+      const riseMs = Number(params.get('rise')) > 0 ? Number(params.get('rise')) : 860;
+      html.style.setProperty('--sw-total', totalMs + 'ms');
+      html.style.setProperty('--sw-rise', riseMs + 'ms');
+      let mode = params.get('state') === 'off' ? 'off' : 'on';
+      let timer = 0;
+
+      function apply(next, animate) {
+        mode = next;
+        html.dataset.mode = mode;
+
+        document.querySelectorAll('.dn-switch').forEach((btn) => {
+          btn.setAttribute('aria-checked', String(mode === 'on'));
+        });
+
+        title.textContent = mode === 'on' ? '已打开 · 白昼' : '已关闭 · 星夜';
+        sub.textContent = mode === 'on'
+          ? '白太阳行至西侧，云朵在暖光里舒展'
+          : '蓝月自东侧升起，行至西侧';
+
+        window.clearTimeout(timer);
+        html.classList.remove('anim-to-day', 'anim-to-night');
+
+        if (animate) {
+          void html.offsetWidth;
+          const cls = mode === 'on' ? 'anim-to-day' : 'anim-to-night';
+          html.classList.add(cls);
+          timer = window.setTimeout(() => {
+            html.classList.remove(cls);
+          }, totalMs + riseMs + 40);
+        }
+      }
+
+      document.addEventListener('click', (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (target.closest('.dn-switch') === null) return;
+        apply(mode === 'on' ? 'off' : 'on', true);
+      });
+
+      apply(mode, false);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# 光影UI（dsh-guangying-ui）
+#
+# 纯前端外观插件：整窗柔和渐变底 + 半透明玻璃面板；暗色是星空静谧感；
+# 点左上角日月开关或侧栏品牌标志，以点击点为圆心荡开波纹切换明暗。
+#
+# 没有可调配置，删掉这条 insert 就等于关掉外观。
+- insert:
+    - id: dsh-guangying-ui
+      name: dsh-guangying-ui

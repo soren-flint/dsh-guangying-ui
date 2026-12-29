@@ -1,0 +1,64 @@
+{
+  "name": "dsh-guangying-ui",
+  "version": "1.0.0",
+  "description": "光影UI — glassmorphism appearance for DeepSeek Harness: soft gradient light theme, starfield dark theme, sun-and-moon switch with click-origin ripple transitions, and a randomized quote hero.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "prototype",
+    "icon.svg"
+  ],
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "theme",
+    "appearance",
+    "glassmorphism",
+    "glass",
+    "starfield",
+    "ui"
+  ],
+  "engines": {
+    "dsh": ">=0.4.0-rc.1 <0.5.0"
+  },
+  "scripts": {
+    "check": "node --check index.js && node --check client.js"
+  },
+  "author": {
+    "name": "soren-flint",
+    "url": "https://github.com/soren-flint"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/soren-flint/dsh-guangying-ui.git"
+  },
+  "homepage": "https://github.com/soren-flint/dsh-guangying-ui#readme",
+  "bugs": {
+    "url": "https://github.com/soren-flint/dsh-guangying-ui/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  }
+}
